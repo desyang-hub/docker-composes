@@ -1,0 +1,69 @@
+name: nginx-ca
+
+# 一条命令全自动： docker compose up -d
+# 1) init-cert：没证书就用 dns_ali 自动签（自加/自删 TXT），装进 certs/ 后退出
+# 2) nginx：等 init-cert 成功退出才启动，443 直接可用
+# 3) acme：常驻 daemon，每天检查，到期前 30 天自动续期
+# 注意：command 必须用 " | " + 行尾 " \ " 续行，不能用 " > "（会把换行变空格）
+
+services:
+  init-cert:
+    image: neilpang/acme.sh:3.1.3
+    container_name: init-cert
+    volumes:
+      - ./acme:/acme.sh
+      - ./nginx/certs:/output/certs
+    environment:
+      - TZ=Asia/Shanghai
+      - Ali_Key=${Ali_Key}
+      - Ali_Secret=${Ali_Secret}
+      - DOMAIN=${DOMAIN:-yours.domain.com}
+    command: |
+      /bin/sh -c '
+        if [ -f /output/certs/fullchain.pem ] && [ -f /output/certs/privkey.pem ]; then \
+          echo "==> 证书已存在，跳过签发"; \
+        else \
+          echo "==> 首次签发 $$DOMAIN ..."; \
+          acme.sh --issue --dns dns_ali -d $$DOMAIN --server letsencrypt \
+            --key-file /output/certs/privkey.pem \
+            --fullchain-file /output/certs/fullchain.pem; \
+          if [ ! -f /output/certs/fullchain.pem ]; then \
+            echo "==> 正常安装未成功，尝试兜底拷贝 ..."; \
+            cer=$$(ls -t /acme.sh/*_ecc/fullchain.cer 2>/dev/null | head -1); \
+            key=$$(ls -t /acme.sh/*_ecc/*.key 2>/dev/null | grep -v ca | head -1); \
+            [ -n "$$cer" ] && [ -n "$$key" ] && cp -f "$$cer" /output/certs/fullchain.pem && cp -f "$$key" /output/certs/privkey.pem; \
+          fi; \
+          ls -l /output/certs/; \
+        fi; \
+        echo "==> init-cert 完成"; \
+      '
+
+  nginx-proxy:
+    image: nginx:1.27-alpine
+    container_name: nginx-proxy
+    restart: unless-stopped
+    depends_on:
+      init-cert:
+        condition: service_completed_successfully
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  acme:
+    image: neilpang/acme.sh:3.1.3
+    container_name: acme-sh
+    restart: unless-stopped
+    volumes:
+      - ./acme:/acme.sh
+      - ./nginx/certs:/output/certs
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - TZ=Asia/Shanghai
+      - Ali_Key=${Ali_Key}
+      - Ali_Secret=${Ali_Secret}
+    command: daemon
