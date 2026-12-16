@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+*.md text
+*.conf text
+*.yaml text
+*.yml text
+*.sh text
+.env.example text
+
+# Binary files (certificates, images) should never be normalized
+*.pem -text
+*.key -text
+*.cer -text
+*.p12 -text
+*.png -text
+*.jpg -text
+*.gz -text
+*.zip -text
