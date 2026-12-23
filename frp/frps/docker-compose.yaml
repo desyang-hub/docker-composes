@@ -1,0 +1,9 @@
+services:
+  frps:
+    image: ghcr.io/fatedier/frps:v0.72.0
+    container_name: frps
+    restart: unless-stopped
+    command: ["-c", "/etc/frp/frps.toml"]
+    network_mode: "host"
+    volumes:
+      - ./frps.toml:/etc/frp/frps.toml
