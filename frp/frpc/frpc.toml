@@ -1,0 +1,24 @@
+# frpc.toml
+serverAddr = "your.domain.com"
+serverPort = 7000
+auth.token = "my_auth_token"   # 必须与 frps.toml 中的 auth.token 相同
+
+# 日志
+log.to = "console"
+log.level = "info"
+
+# 示例 1：把本机的 SSH (22) 映射到 frps 的 15136 端口
+[[proxies]]
+name = "ssh"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 22
+remotePort = 15136
+
+# 示例 2：把本机的 Web 服务 (8080) 通过域名访问
+# [[proxies]]
+# name = "web"
+# type = "http"
+# localIP = "127.0.0.1"
+# localPort = 8080
+# customDomains = ["your.domain.com"]

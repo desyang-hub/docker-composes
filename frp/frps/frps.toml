@@ -1,0 +1,20 @@
+# frps.toml
+bindPort = 7000
+
+# 客户端与服务端的认证令牌，必须一致。务必修改！
+auth.token = "my_auth_token"
+
+# HTTP/HTTPS 代理端口（当客户端配置了自定义域名时使用）
+# vhostHTTPPort = 80
+# vhostHTTPSPort = 443
+
+# 管理面板（Dashboard）配置
+# webServer.addr = "0.0.0.0"
+# webServer.port = 7500
+# webServer.user = "admin"
+# webServer.password = "YOUR_STRONG_PASSWORD"
+
+# 日志配置
+log.to = "console"
+log.level = "info"
+log.maxDays = 3
